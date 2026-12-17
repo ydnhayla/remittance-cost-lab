@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>해외송금 총비용 계산기 — 은행·송금앱·USDC 수수료 비교</title>
+<meta name="description" content="해외송금 수단 3가지(은행 송금·해외송금 앱·USDC 전송·환전)의 수수료와 환전 스프레드를 합산해 총비용·실수령 달러·실제 적용 환율을 한 화면에서 비교하는 무료 계산기. 입력값은 브라우저에서만 계산됩니다.">
+<link rel="canonical" href="https://ydnhayla.github.io/remittance-cost-lab/">
+<meta name="robots" content="index,follow">
+<meta name="theme-color" content="#2f5d62">
+<style>body{font-family:system-ui,sans-serif;margin:0;background:#f6f7f9;color:#222}main{max-width:960px;margin:auto;padding:20px}.card{background:#fff;border-radius:12px;padding:16px;margin:14px 0}label{display:block;margin:10px 0 4px}input{width:100%;padding:10px;box-sizing:border-box}table{width:100%;border-collapse:collapse}th,td{border-bottom:1px solid #ddd;padding:10px;text-align:right}th:first-child,td:first-child{text-align:left}button{padding:12px 20px;width:100%}.note{font-size:.9em;color:#555}</style></head>
+<body><main><p class="note" style="margin:14px 0 0"><a href="https://ydnhayla.github.io/">← 리차드의 실무 도구 모음</a></p>
+<h1>해외송금 총비용 계산기</h1>
+<p class="note">기본값은 예시값(사용자 수정 가능)입니다. 실제 요금은 이용 시점에 직접 확인해 입력하세요.</p>
+<section class="card"><label>보낼 금액 (원)</label><input id="amount" type="number" value="1000000" min="0">
+<label>기준 환율 (원/달러)</label><input id="baseRate" type="number" value="1400" step="0.01" min="0"></section>
+<section class="card" id="methods"></section>
+<button id="calc">계산하기</button>
+<section class="card"><table><thead><tr><th>수단</th><th>수수료 합계(원)</th><th>환율 비용(원)</th><th>총비용(원)</th><th>실수령액(달러)</th><th>실제 적용 환율</th></tr></thead><tbody id="out"></tbody></table></section>
+<p class="note">본 도구는 일반 정보 제공용이며 투자·세무·외환 자문이 아닙니다.</p></main>
+<script>
+const defs=[
+{name:'은행 송금',spread:1.0,fee:15000,extra:20000},
+{name:'해외송금 앱',spread:0.5,fee:5000,extra:0},
+{name:'USDC 전송·환전',spread:0.3,fee:3000,extra:1000}];
+const box=document.getElementById('methods');
+defs.forEach((d,i)=>{box.insertAdjacentHTML('beforeend',`<h2>${d.name}</h2>
+<label>환전 스프레드 (%)</label><input id="s${i}" type="number" step="0.01" value="${d.spread}">
+<label>기본·네트워크·환전 수수료 합계 (원)</label><input id="f${i}" type="number" value="${d.fee}">
+<label>중개·수취 등 추가 수수료 (원)</label><input id="e${i}" type="number" value="${d.extra}">`)});
+const fmt=n=>n.toLocaleString('ko-KR',{maximumFractionDigits:2});
+function calc(){
+ const amount=+document.getElementById('amount').value||0;
+ const base=+document.getElementById('baseRate').value||0;
+ document.getElementById('out').innerHTML=defs.map((d,i)=>{
+  const spread=(+document.getElementById('s'+i).value||0)/100;
+  const fees=(+document.getElementById('f'+i).value||0)+(+document.getElementById('e'+i).value||0);
+  const rate=base*(1+spread);
+  const received=rate>0?Math.max(amount-fees,0)/rate:0;
+  const fxCost=base>0?Math.max(amount-fees,0)-received*base:0;
+  const total=fees+fxCost;
+  const eff=received>0?amount/received:0;
+  return `<tr><td>${d.name}</td><td>${fmt(fees)}</td><td>${fmt(fxCost)}</td><td>${fmt(total)}</td><td>${fmt(received)}</td><td>${fmt(eff)}</td></tr>`;
+ }).join('');
+}
+document.getElementById('calc').addEventListener('click',calc);
+document.querySelectorAll('input').forEach(el=>el.addEventListener('input',calc));
+calc();
+</script></body></html>
